@@ -40,6 +40,7 @@ def generate_approval_package(
             "incident_id": f"ROOTIQ-{record}",
             "incident_summary": investigation.get("summary", ""),
             "investigation_status": investigation.get("status", ""),
+            "event_context": investigation.get("event_context", {}),
             "root_cause": {
                 "diagnosis": diagnosis.get(
                     "diagnosis", "Unavailable"
@@ -91,6 +92,12 @@ def generate_human_readable_package(package):
         "INCIDENT SUMMARY",
         "-" * 25,
         package["incident_summary"],
+        "",
+        "EVENT CONTEXT",
+        "-" * 25,
+        f"Timestamp: {package.get('event_context', {}).get('timestamp') or 'Not supplied'}",
+        f"Service: {package.get('event_context', {}).get('service') or 'Not supplied'}",
+        f"Known dependencies: {package.get('event_context', {}).get('dependency_context') or 'Not supplied'}",
         "",
         "ROOT CAUSE DIAGNOSIS",
         "-" * 25,
