@@ -1,21 +1,24 @@
-
 # RootIQ – AI-Powered Anomaly Detection
 
 ## Project Overview
 
-RootIQ is an AI-powered anomaly detection system designed to monitor system metrics, identify unusual behaviour, investigate detected anomalies, and suggest possible root causes.
+RootIQ is an AI-powered system designed to monitor system metrics, detect unusual behaviour, investigate anomalies, identify possible root causes, and recommend appropriate remediation actions.
 
-It provides a dashboard for monitoring system health and understanding unusual system activity.
+It provides an interactive Streamlit dashboard that helps users understand system health, examine supporting evidence, and review recommendations through a human approval workflow.
 
 ## Key Features
 
-- **Anomaly Detection:** Identifies unusual system behaviour.
-- **Severity Classification:** Classifies anomalies as Low, Medium, or High.
-- **Investigation:** Examines anomalies and their supporting evidence.
-- **Root Cause Diagnosis:** Suggests possible causes based on detected evidence.
-- **System Monitoring:** Collects CPU, memory, and disk usage.
-- **Dashboard:** Displays monitoring results using Streamlit.
-- **Report Generation:** Exports reports in JSON and CSV formats.
+- Anomaly Detection: Identifies unusual system behaviour using Isolation Forest and monitoring rules.
+- Severity Classification: Classifies detected anomalies as Low, Medium, or High.
+- System Monitoring: Collects CPU, memory, disk, response time, and error-rate metrics.
+- Anomaly Investigation: Examines detected anomalies and collects supporting evidence.
+- Root Cause Diagnosis: Identifies possible contributing causes based on available evidence.
+- Remediation Recommendations: Suggests possible actions to address detected issues.
+- Reasoning Traces: Displays the reasoning behind investigation results and recommendations.
+- Human Approval Workflow: Allows reviewers to approve or reject proposed recommendations.
+- Incident Approval Packages: Generates structured incident reports containing evidence, diagnoses, recommendations, and approval decisions.
+- Report Generation: Exports monitoring results in JSON and CSV formats.
+- Interactive Dashboard: Displays monitoring results, severity distribution, investigation findings, and approval status.
 
 ## Technologies Used
 
@@ -30,77 +33,106 @@ It provides a dashboard for monitoring system health and understanding unusual s
 
 ## Project Structure
 
-```text
 RootIQ/
-│
-├── agent/
-│   └── investigation_agent.py
-│
-├── data/
-│   └── system_monitor.py
-│
-├── detection/
-│   ├── anomaly_detector.py
-│   └── severity_classifier.py
-│
-├── diagnosis/
-│   └── root_cause_engine.py
-│
-├── reporting/
-│   ├── report_generator.py
-│   └── csv_report_generator.py
-│
-├── tests/
-│
-├── app.py
-└── requirements.txt
-```
+|
+|-- agent/
+|   |-- investigation_agent.py
+|
+|-- approval/
+|   |-- approval_package.py
+|   |-- approval_workflow.py
+|
+|-- data/
+|   |-- system_monitor.py
+|
+|-- detection/
+|   |-- anomaly_detector.py
+|   |-- severity_classifier.py
+|
+|-- diagnosis/
+|   |-- root_cause_engine.py
+|
+|-- reasoning/
+|   |-- reasoning_trace.py
+|
+|-- remediation/
+|   |-- recommendation_engine.py
+|
+|-- reporting/
+|   |-- report_generator.py
+|   |-- csv_report_generator.py
+|
+|-- tests/
+|
+|-- app.py
+|-- requirements.txt
+|-- README.md
+|-- .gitignore
 
 ## Monitoring Modes
 
 ### 1. Demo Mode
-Uses sample system metrics and Isolation Forest to demonstrate anomaly detection.
+
+Uses generated sample system metrics to demonstrate anomaly detection, investigation, diagnosis, and recommendation workflows.
 
 ### 2. Live System Monitoring
-Collects real-time system metric snapshots and checks for unusual values and sudden changes.
+
+Collects actual system metric snapshots and checks for unusual values and sudden changes.
 
 ## How RootIQ Works
 
 1. Collects system metrics.
-2. Detects unusual behaviour.
+2. Detects unusual system behaviour.
 3. Classifies anomaly severity.
 4. Investigates detected anomalies.
 5. Identifies possible root causes.
-6. Generates downloadable reports.
+6. Generates remediation recommendations.
+7. Produces reasoning traces explaining the results.
+8. Generates incident approval packages.
+9. Allows human reviewers to approve or reject recommendations.
+10. Generates downloadable JSON and CSV reports.
+
+## Human Approval and Safety
+
+RootIQ follows a human-in-the-loop approach.
+
+- Recommendations are advisory only.
+- Human approval is required before any proposed action could be considered.
+- Automatic remediation is disabled.
+- Execution status is tracked separately from approval decisions.
+- Root cause suggestions are hypotheses and are not automatically confirmed.
 
 ## Installation
 
-Clone or download the project.
+Clone the repository:
 
-Install the required dependencies:
+git clone https://github.com/sahithikadimpati/RootIQ.git
 
-```bash
+Navigate to the project directory:
+
+cd RootIQ
+
+Install dependencies:
+
 pip install -r requirements.txt
-```
 
 ## Run the Application
 
-```bash
 python -m streamlit run app.py
-```
 
 Open the local URL displayed in the terminal.
 
 ## Run Tests
 
-```bash
 python -m pytest -v
-```
 
-## Important Note
+## Important Notes
 
-RootIQ provides possible root cause suggestions based on available evidence. These suggestions are not confirmed diagnoses.
+- RootIQ is a demonstration and monitoring system, not an autonomous system administration tool.
+- Root cause diagnoses depend on available evidence and may have limited confidence.
+- Recommendations do not guarantee that a proposed action will resolve an issue.
+- Live monitoring collects a batch of system snapshots when requested; it does not run continuously in the background.
 
-Severity thresholds and confidence labels are rule-based and intended for demonstration.
+## Project Repository
 
-Live monitoring collects a batch of system snapshots when requested. It does not run continuously in the background.
+GitHub: https://github.com/sahithikadimpati/RootIQ
