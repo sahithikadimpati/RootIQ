@@ -368,6 +368,8 @@ def investigate_anomalies(data):
                 else "Further investigation required"
             ),
             "missing_information": missing_information,
+            "severity": row.get("severity", "Unclassified"),
+            "severity_reason": row.get("severity_reason", ""),
             "event_context": {
                 "timestamp": (
                     str(timestamp_value)
