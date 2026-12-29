@@ -63,6 +63,10 @@ def diagnose_root_cause(investigations):
             "An infrastructure-related signal was observed. "
             "Service health and configuration history require review."
         ),
+        "Framework and Application Defects": (
+            "Possible framework or application defect",
+            "An application error signal was observed. Sanitized stack traces, recent code changes and reproduction details require review."
+        ),
         "Data Quality": (
             "Possible source-data quality or validation failure",
             "A data-quality signal was observed. "
