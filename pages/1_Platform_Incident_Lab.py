@@ -182,7 +182,7 @@ if "platform_incident_result" in st.session_state:
     st.dataframe(
         timeline.drop(columns=["_parsed_time"]),
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )
     st.caption(
         "Severity is a rule-based initial triage label, not a validated "
@@ -218,7 +218,7 @@ if "platform_incident_result" in st.session_state:
             st.dataframe(
                 pd.DataFrame(investigation["evidence"]),
                 hide_index=True,
-                use_container_width=True,
+                width="stretch",
             )
         else:
             st.warning(
