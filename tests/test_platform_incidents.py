@@ -104,3 +104,18 @@ def test_api_incident_reports_unverified_operational_evidence_gaps():
     assert "request ids" in missing
     assert "retry-after" in missing
     assert "provider status" in missing
+
+
+
+def test_schema_validation_error_and_field_type_change_are_detected():
+    data = pd.DataFrame([{
+        "anomaly": True,
+        "incident_description": (
+            "Incoming customer_id field changed from integer to string; "
+            "downstream schema validation error."
+        )
+    }])
+    investigations = investigate_anomalies(data)
+    assert "Schema and Data Contract" in investigations[0]["incident_domains"]
+    missing = " ".join(investigations[0]["missing_information"]).lower()
+    assert "producer and consumer schema versions" in missing
