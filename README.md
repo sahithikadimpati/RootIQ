@@ -12,6 +12,7 @@ It provides an interactive Streamlit dashboard that helps users understand syste
 - Severity Classification: Classifies detected anomalies as Low, Medium, or High.
 - System Monitoring: Collects CPU, memory, disk, response time, and error-rate metrics.
 - Anomaly Investigation: Examines detected anomalies and collects supporting evidence.
+- Platform Incident Lab: A Streamlit page for manually supplied, sanitized data-platform incident descriptions across pipeline, schema, SQL, API, access, cloud, data-quality and application-defect categories.
 - Root Cause Diagnosis: Identifies possible contributing causes based on available evidence.
 - Remediation Recommendations: Suggests possible actions to address detected issues.
 - Reasoning Traces: Displays the reasoning behind investigation results and recommendations.
@@ -77,7 +78,11 @@ Uses generated sample system metrics to demonstrate anomaly detection, investiga
 
 ### 2. Live System Monitoring
 
-Collects actual system metric snapshots and checks for unusual values and sudden changes.
+Collects local host CPU, memory and disk snapshots and checks for unusual values and sudden changes. It is not a production data-platform connector.
+
+### 3. Platform Incident Lab
+
+Open the **Platform Incident Lab** page from the Streamlit sidebar. Choose a sample incident or enter a sanitized incident description. RootIQ applies configured phrase matching, generates evidence-linked hypotheses and domain-specific advisory recommendations, and creates an approval package. The initial severity label is heuristic and must be verified by a human reviewer.
 
 ## How RootIQ Works
 
@@ -91,6 +96,14 @@ Collects actual system metric snapshots and checks for unusual values and sudden
 8. Generates incident approval packages.
 9. Allows human reviewers to approve or reject recommendations.
 10. Generates downloadable JSON and CSV reports.
+
+## Platform Incident Scope and Limitations
+
+- Platform incident inputs are manually supplied demo records; RootIQ does not independently ingest GCP, SQL warehouse, API, ticketing or orchestrator telemetry.
+- Phrase matching is a rule-based triage method. It can miss unseen wording and can produce false positives.
+- A matched phrase is not proof of a root cause. Confidence labels are heuristic, not calibrated probabilities.
+- Timeline and dependency reconstruction require actual timestamped event records and dependency metadata; the demo does not discover dependency graphs.
+- Sanitize logs before pasting them. Common secret and email patterns are masked, but this is not a complete data-loss-prevention system.
 
 ## Human Approval and Safety
 
