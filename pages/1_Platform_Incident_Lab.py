@@ -135,6 +135,8 @@ if st.button("Investigate incident", type="primary"):
                 # Supplied events are explicitly submitted for triage.
                 # This is not an independent production alert detector.
                 "anomaly": True,
+                "severity": severity["severity"],
+                "severity_reason": severity["severity_reason"],
                 "incident_description": safe_description,
                 "service": safe_service,
                 "dependency_context": mask_sensitive_text(dependency_text),
