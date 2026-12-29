@@ -79,6 +79,11 @@ INCIDENT_PATTERNS = {
     "Infrastructure and Cloud": [
         "infrastructure failure",
         "resource exhausted",
+        "resource exhaustion",
+        "exhausted resources",
+        "capacity exhausted",
+        "capacity exhaustion",
+        "memory exhaustion",
         "out of memory",
         "disk full",
         "service degradation",
