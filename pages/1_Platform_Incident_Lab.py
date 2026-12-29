@@ -13,6 +13,7 @@ from reasoning.reasoning_trace import generate_reasoning_trace
 from approval.approval_package import generate_approval_package, generate_human_readable_package
 from approval.approval_workflow import submit_approval_decision, is_approval_pending
 from reporting.report_generator import generate_report
+from detection.severity_classifier import classify_platform_incident_severity
 
 st.set_page_config(page_title="RootIQ Platform Incident Lab", page_icon="🔎", layout="wide")
 st.title("RootIQ — Data Platform Incident Lab")
@@ -65,10 +66,12 @@ if st.button("Investigate incident", type="primary"):
             "anomaly": True,
             "incident_description": safe_description,
             "log_excerpt": safe_description,
+            "severity": severity,
             "service": safe_service,
             "dependency_context": safe_dependencies,
             "timestamp": timestamp.strip(),
         }])
+        severity = classify_platform_incident_severity(safe_description)
         investigations = investigate_anomalies(frame)
         diagnoses = diagnose_root_cause(investigations)
         recommendations = generate_recommendations(investigations, diagnoses)
@@ -90,6 +93,8 @@ if "platform_incident_result" in st.session_state:
     st.divider()
     st.write("**Service:**", result["service"] or "Not supplied")
     st.write("**Known dependencies:**", result["dependencies"] or "Not supplied")
+    st.metric("Initial severity (heuristic)", result["severity"]["severity"])
+    st.caption(result["severity"]["severity_reason"])
 
     for investigation, diagnosis, recommendation in zip(
         result["investigations"], result["diagnoses"], result["recommendations"]
