@@ -1,131 +1,245 @@
 
 def diagnose_root_cause(investigations):
-    """Generate evidence-based root cause hypotheses."""
+    """
+    Generate evidence-linked root cause hypotheses.
+
+    Diagnoses are hypotheses, not confirmed causes.
+    Evidence references are included whenever IDs are available.
+    """
 
     diagnoses = []
 
-    cause_mapping = {
-        "cpu_usage": "Heavy processing or inefficient application code",
-        "memory_usage": "Memory-intensive tasks or possible memory pressure",
-        "disk_usage": "High storage utilization",
-        "response_time": "Slow application processing or dependency delays",
-        "error_rate": "Application errors or dependency failures"
-    }
-
-    explanation_mapping = {
+    metric_causes = {
         "cpu_usage": (
-            "CPU usage was unusually high or increased suddenly. "
-            "This may indicate heavy processing."
+            "Heavy processing or inefficient application code",
+            "Unusually high CPU usage may indicate heavy processing."
         ),
         "memory_usage": (
-            "Memory usage was unusually high or increased suddenly. "
-            "This may indicate memory pressure."
+            "Memory-intensive tasks or possible memory pressure",
+            "Unusually high memory usage may indicate memory pressure."
         ),
         "disk_usage": (
-            "Disk utilization was unusually high or increased suddenly. "
-            "This may indicate limited available storage."
+            "High storage utilization",
+            "Unusually high disk utilization may indicate limited storage."
         ),
         "response_time": (
-            "Response time exceeded the configured threshold. "
-            "This may indicate slow processing or dependency delays."
+            "Slow application processing or dependency delays",
+            "Response time exceeded the configured threshold."
         ),
         "error_rate": (
-            "The error rate exceeded the configured threshold. "
-            "This may indicate application or dependency problems."
-        )
+            "Application errors or dependency failures",
+            "The error rate exceeded the configured threshold."
+        ),
     }
+
+    domain_causes = {
+        "Data Pipeline": (
+            "Pipeline execution or orchestration failure",
+            "A pipeline-related failure signal was observed. "
+            "Pipeline logs and task execution history should be checked."
+        ),
+        "Schema and Data Contract": (
+            "Possible schema or data-contract incompatibility",
+            "A schema-related signal was observed. "
+            "Producer and consumer schemas should be compared."
+        ),
+        "SQL and Transformation": (
+            "Possible SQL query or transformation failure",
+            "A query or transformation error signal was observed. "
+            "The query and execution logs require review."
+        ),
+        "API and Dependencies": (
+            "Possible API or external dependency failure",
+            "An API or dependency failure signal was observed. "
+            "Service health and response codes require review."
+        ),
+        "Authentication and Permissions": (
+            "Possible authentication or authorization failure",
+            "An access-related signal was observed. "
+            "Identity and permissions require review."
+        ),
+        "Infrastructure and Cloud": (
+            "Possible infrastructure or cloud configuration issue",
+            "An infrastructure-related signal was observed. "
+            "Service health and configuration history require review."
+        ),
+        "Data Quality": (
+            "Possible source-data quality or validation failure",
+            "A data-quality signal was observed. "
+            "Source records and validation results require review."
+        ),
+    }
+
+    combinations = [
+        (
+            "cpu_usage",
+            "response_time",
+            "High CPU load may be contributing to slow response times."
+        ),
+        (
+            "memory_usage",
+            "response_time",
+            "Memory pressure may be contributing to slow response times."
+        ),
+        (
+            "error_rate",
+            "response_time",
+            "Application or dependency problems may be affecting response times."
+        ),
+    ]
 
     for investigation in investigations:
 
-        abnormal_metrics = investigation["abnormal_metrics"]
-        evidence = investigation["evidence"]
+        abnormal_metrics = investigation.get("abnormal_metrics", [])
+        evidence = investigation.get("evidence", [])
+        incident_domains = investigation.get("incident_domains", [])
 
         possible_causes = []
 
-        # Generate individual possible causes
+        # 1. Metric-based hypotheses
         for metric in abnormal_metrics:
+
+            cause_info = metric_causes.get(metric)
+
+            if not cause_info:
+                continue
+
+            cause, explanation = cause_info
 
             metric_evidence = [
                 item for item in evidence
                 if item.get("metric") == metric
             ]
 
+            evidence_ids = [
+                item["evidence_id"]
+                for item in metric_evidence
+                if item.get("evidence_id")
+            ]
+
             possible_causes.append({
-                "cause": cause_mapping.get(
-                    metric,
-                    "Unusual metric behaviour requiring further investigation"
-                ),
-                "explanation": explanation_mapping.get(
-                    metric,
-                    "The metric showed unusual behaviour."
-                ),
+                "cause": cause,
+                "explanation": explanation,
                 "supporting_metric": metric,
-                "supporting_evidence": metric_evidence
+                "supporting_evidence": metric_evidence,
+                "evidence_references": evidence_ids,
+                "confidence": (
+                    "Limited" if metric_evidence else "Insufficient"
+                ),
+                "confirmed": False,
             })
 
-        # Identify possible relationships between metrics
-        combinations = [
-            (
-                "cpu_usage",
-                "response_time",
-                "High CPU load may be contributing to slow response times."
-            ),
-            (
-                "memory_usage",
-                "response_time",
-                "Memory pressure may be contributing to slow response times."
-            ),
-            (
-                "error_rate",
-                "response_time",
-                "Application or dependency problems may be affecting response times."
-            )
-        ]
+        # 2. Data-platform incident hypotheses
+        for domain in incident_domains:
 
+            cause_info = domain_causes.get(domain)
+
+            if not cause_info:
+                continue
+
+            cause, explanation = cause_info
+
+            domain_evidence = [
+                item for item in evidence
+                if item.get("incident_domain") == domain
+            ]
+
+            evidence_ids = [
+                item["evidence_id"]
+                for item in domain_evidence
+                if item.get("evidence_id")
+            ]
+
+            if not domain_evidence:
+                continue
+
+            possible_causes.append({
+                "cause": cause,
+                "explanation": explanation,
+                "supporting_metric": domain,
+                "supporting_evidence": domain_evidence,
+                "evidence_references": evidence_ids,
+                "confidence": "Limited",
+                "confirmed": False,
+            })
+
+        # 3. Relationships between metrics
         for metric1, metric2, cause in combinations:
 
-            if (
-                metric1 in abnormal_metrics
-                and metric2 in abnormal_metrics
-            ):
+            if metric1 in abnormal_metrics and metric2 in abnormal_metrics:
+
+                relationship_evidence = [
+                    item for item in evidence
+                    if (
+                        item.get("metric") in [metric1, metric2]
+                        or metric1 in item.get("related_metrics", [])
+                        or metric2 in item.get("related_metrics", [])
+                    )
+                ]
 
                 possible_causes.append({
                     "cause": cause,
                     "explanation": (
-                        f"Both {metric1} and {metric2} showed "
-                        "abnormal behaviour in the same record. "
-                        "This relationship does not prove causation."
+                        f"Both {metric1} and {metric2} showed abnormal "
+                        "behaviour. This relationship does not establish "
+                        "that one caused the other."
                     ),
                     "supporting_metric": f"{metric1} + {metric2}",
-                    "supporting_evidence": [
-                        item for item in evidence
-                        if item.get("metric") in [metric1, metric2]
-                    ]
+                    "supporting_evidence": relationship_evidence,
+                    "evidence_references": [
+                        item["evidence_id"]
+                        for item in relationship_evidence
+                        if item.get("evidence_id")
+                    ],
+                    "confidence": "Limited",
+                    "confirmed": False,
                 })
 
-        # Assign heuristic confidence labels
-        if len(abnormal_metrics) >= 2:
-            confidence = "Moderate"
+        # 4. Overall confidence
+        # Evidence records count even when they do not have evidence IDs.
+        evidence_count = len(evidence)
 
-        elif len(abnormal_metrics) == 1:
-            confidence = "Limited"
-
-        else:
+        if not possible_causes or evidence_count == 0:
             confidence = "Insufficient evidence"
 
-        diagnosis = (
-            "Possible contributing causes identified."
-            if possible_causes
-            else "Root cause remains unclear."
-        )
+        elif evidence_count >= 2 and (
+            len(abnormal_metrics) >= 2
+            or len(incident_domains) >= 2
+        ):
+            confidence = "Moderate"
 
+        else:
+            confidence = "Limited"
+
+        # 5. Diagnosis summary
+        if possible_causes:
+            diagnosis_text = (
+                "Possible contributing causes identified. "
+                "Independent verification is required."
+            )
+        else:
+            diagnosis_text = (
+                "Root cause remains unclear because sufficient "
+                "supporting evidence is unavailable."
+            )
+
+        # 6. Final diagnosis
         diagnoses.append({
-            "record": investigation["record"],
-            "diagnosis": diagnosis,
+            "record": investigation.get("record"),
+            "diagnosis": diagnosis_text,
             "possible_causes": possible_causes,
             "evidence": evidence,
+            "evidence_references": [
+                item["evidence_id"]
+                for item in evidence
+                if item.get("evidence_id")
+            ],
             "confidence": confidence,
-            "confirmed": False
+            "confirmed": False,
+            "missing_information": investigation.get(
+                "missing_information", []
+            ),
+            "read_only": True,
         })
 
     return diagnoses
