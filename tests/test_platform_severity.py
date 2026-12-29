@@ -36,3 +36,12 @@ def test_rate_limit_phrase_gets_medium_initial_severity():
         "The external API rate limit is blocking ingestion."
     )
     assert result["severity"] == "Medium"
+
+
+
+def test_resource_exhaustion_gets_medium_initial_severity():
+    result = classify_platform_incident_severity(
+        "The production data processing service is experiencing resource exhaustion."
+    )
+    assert result["severity"] == "Medium"
+    assert "resource exhaustion" in result["severity_reason"]
