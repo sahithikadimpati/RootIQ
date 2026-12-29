@@ -206,10 +206,10 @@ def diagnose_root_cause(investigations):
         if not possible_causes or evidence_count == 0:
             confidence = "Insufficient evidence"
 
-        elif evidence_count >= 2 and (
-            len(abnormal_metrics) >= 2
-            or len(incident_domains) >= 2
-        ):
+        elif evidence_count >= 2 and len(abnormal_metrics) >= 2:
+            # Multiple phrase matches in a supplied description are not
+            # independent operational verification. Keep text-only incident
+            # hypotheses at Limited confidence.
             confidence = "Moderate"
 
         else:
