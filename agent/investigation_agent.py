@@ -355,6 +355,50 @@ def investigate_anomalies(data):
                 "Dependency context was not supplied; dependency relationships cannot be assessed."
             )
 
+        # Domain-specific evidence gaps are explicitly reported. A field being
+        # present in the incident description does not mean the underlying
+        # operational evidence has been independently retrieved or verified.
+        required_checks = {
+            "Data Pipeline": (
+                "Failed run/task logs, run ID, input availability, retry history "
+                "and idempotency status."
+            ),
+            "Schema and Data Contract": (
+                "Producer and consumer schema versions, the exact validation "
+                "error and sanitized example records."
+            ),
+            "SQL and Transformation": (
+                "Failed SQL text, execution logs, referenced object versions "
+                "and test results."
+            ),
+            "API and Dependencies": (
+                "Request IDs, rate-limit headers, Retry-After value, quota "
+                "details and provider status."
+            ),
+            "Authentication and Permissions": (
+                "Sanitized identity-provider event, permission scope, token "
+                "expiry metadata and relevant audit result."
+            ),
+            "Infrastructure and Cloud": (
+                "Provider status, resource metrics, deployment/configuration "
+                "history and relevant cloud event IDs."
+            ),
+            "Framework and Application Defects": (
+                "Sanitized stack trace, application version, recent change "
+                "history and reproducible test case."
+            ),
+            "Data Quality": (
+                "Validation rule, affected row counts, sanitized failing "
+                "examples and source-to-target reconciliation."
+            ),
+        }
+        for domain in detected_domains:
+            check = required_checks.get(domain)
+            if check:
+                missing_information.append(
+                    "Not supplied or independently verified: " + check
+                )
+
         investigations.append({
             "record": int(index),
             "evidence": evidence,
