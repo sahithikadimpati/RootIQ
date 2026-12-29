@@ -79,6 +79,14 @@ INCIDENT_PATTERNS = {
         "gcp error",
         "cloud service",
     ],
+    "Framework and Application Defects": [
+        "framework application error",
+        "application defect",
+        "unhandled exception",
+        "stack trace",
+        "worker crashed",
+        "application crash",
+    ],
     "Data Quality": [
         "null values",
         "missing values",
