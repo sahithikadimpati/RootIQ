@@ -20,3 +20,19 @@ def test_unknown_platform_event_is_not_assigned_fake_severity():
         "A new event type appeared"
     )
     assert result["severity"] == "Unclassified"
+
+
+
+def test_http_429_rate_limit_gets_medium_initial_severity():
+    result = classify_platform_incident_severity(
+        "Production ingestion is receiving HTTP 429 too many requests."
+    )
+    assert result["severity"] == "Medium"
+    assert "http 429" in result["severity_reason"]
+
+
+def test_rate_limit_phrase_gets_medium_initial_severity():
+    result = classify_platform_incident_severity(
+        "The external API rate limit is blocking ingestion."
+    )
+    assert result["severity"] == "Medium"
