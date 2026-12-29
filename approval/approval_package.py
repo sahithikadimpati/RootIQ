@@ -103,8 +103,9 @@ def generate_human_readable_package(package):
     ]
 
     for index, item in enumerate(package["evidence"], start=1):
+        evidence_id = item.get("evidence_id", f"E{index}")
         lines.append(
-            f"E{index}: {item.get('finding', 'Not specified')}"
+            f"{evidence_id}: {item.get('finding', 'Not specified')}"
         )
 
         if item.get("metric"):
