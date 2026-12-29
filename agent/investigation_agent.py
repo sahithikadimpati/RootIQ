@@ -317,20 +317,42 @@ def investigate_anomalies(data):
                 "No recognizable data-platform incident signal was found."
             )
 
-        if not any(
-            field in data.columns
-            for field in ["timestamp", "event_time", "created_at"]
+        timestamp_fields = ["timestamp", "event_time", "created_at"]
+        timestamp_value = next(
+            (
+                row.get(field) for field in timestamp_fields
+                if field in data.columns
+                and pd.notna(row.get(field))
+                and str(row.get(field)).strip()
+            ),
+            None,
+        )
+        if timestamp_value is None or pd.isna(
+            pd.to_datetime(timestamp_value, errors="coerce", utc=True)
         ):
             missing_information.append(
-                "A timestamp was not available for timeline reconstruction."
+                "A valid event timestamp was not available for timeline ordering."
             )
 
-        if not any(
-            field in data.columns
-            for field in ["service", "service_name", "component"]
-        ):
+        service_fields = ["service", "service_name", "component"]
+        service_value = next(
+            (
+                row.get(field) for field in service_fields
+                if field in data.columns
+                and pd.notna(row.get(field))
+                and str(row.get(field)).strip()
+            ),
+            None,
+        )
+        if service_value is None:
             missing_information.append(
                 "Service or component identity was not available."
+            )
+
+        dependency_value = row.get("dependency_context")
+        if dependency_value is None or not str(dependency_value).strip():
+            missing_information.append(
+                "Dependency context was not supplied; dependency relationships cannot be assessed."
             )
 
         investigations.append({
