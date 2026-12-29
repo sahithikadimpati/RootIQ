@@ -119,3 +119,18 @@ def test_schema_validation_error_and_field_type_change_are_detected():
     assert "Schema and Data Contract" in investigations[0]["incident_domains"]
     missing = " ".join(investigations[0]["missing_information"]).lower()
     assert "producer and consumer schema versions" in missing
+
+
+
+def test_multiple_text_domains_do_not_inflate_root_cause_confidence():
+    data = pd.DataFrame([{
+        "anomaly": True,
+        "incident_description": (
+            "Pipeline failed and external API returned HTTP 503."
+        )
+    }])
+    investigations = investigate_anomalies(data)
+    diagnoses = diagnose_root_cause(investigations)
+    assert len(investigations[0]["incident_domains"]) >= 2
+    assert diagnoses[0]["confidence"] == "Limited"
+    assert diagnoses[0]["confirmed"] is False
