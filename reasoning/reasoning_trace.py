@@ -59,6 +59,7 @@ def generate_reasoning_trace(investigations, diagnoses, recommendations):
 
         traces.append({
             "record": record,
+            "event_context": investigation.get("event_context", {}),
             "steps": [
                 {
                     "stage": "Detection",
