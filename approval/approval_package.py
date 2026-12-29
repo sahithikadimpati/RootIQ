@@ -37,7 +37,7 @@ def generate_approval_package(
         package = {
             "package_version": "1.0",
             "created_at": datetime.now(timezone.utc).isoformat(),
-            "incident_id": f"ROOTIQ-{record}",
+            "incident_id": f"ROOTIQ-{int(record) + 1}",
             "incident_summary": investigation.get("summary", ""),
             "investigation_status": investigation.get("status", ""),
             "severity": investigation.get("severity", "Unclassified"),
