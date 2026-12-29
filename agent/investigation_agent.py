@@ -368,6 +368,22 @@ def investigate_anomalies(data):
                 else "Further investigation required"
             ),
             "missing_information": missing_information,
+            "event_context": {
+                "timestamp": (
+                    str(timestamp_value)
+                    if timestamp_value is not None else None
+                ),
+                "service": (
+                    str(service_value)
+                    if service_value is not None else None
+                ),
+                "dependency_context": (
+                    str(dependency_value)
+                    if dependency_value is not None
+                    and str(dependency_value).strip()
+                    else None
+                ),
+            },
             "root_cause_confirmed": False,
             "read_only": True,
         })
