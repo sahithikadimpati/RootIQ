@@ -24,7 +24,9 @@ def generate_reasoning_trace(investigations, diagnoses, recommendations):
 
         for index, item in enumerate(evidence, start=1):
             evidence_trace.append({
-                "evidence_id": f"E{index}",
+                "evidence_id": item.get("evidence_id", f"E{index}"),
+                "source_field": item.get("source_field"),
+                "incident_domain": item.get("incident_domain"),
                 "metric": item.get("metric", "Not specified"),
                 "finding": item.get("finding", "Not specified"),
                 "observed_value": item.get("observed_value"),
