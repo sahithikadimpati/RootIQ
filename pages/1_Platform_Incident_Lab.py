@@ -272,7 +272,8 @@ if "platform_incident_result" in st.session_state:
                 with st.form("platform_review_" + package["incident_id"]):
                     decision = st.selectbox(
                         "Decision",
-                        ["Approved", "Rejected", "Needs More Information"],
+                        ["Select a decision", "Approved", "Rejected", "Needs More Information"],
+                        index=0,
                         key="platform_decision_" + package["incident_id"],
                     )
                     reviewer = st.text_input(
@@ -285,16 +286,19 @@ if "platform_incident_result" in st.session_state:
                     )
                     submitted = st.form_submit_button("Record decision")
                 if submitted:
-                    try:
-                        submit_approval_decision(
-                            approval, decision, reviewer, comment
-                        )
-                        st.success(
-                            "Decision recorded. No remediation was executed."
-                        )
-                        st.rerun()
-                    except ValueError as exc:
-                        st.error(str(exc))
+                    if decision == "Select a decision":
+                        st.error("Choose Approved, Rejected, or Needs More Information before recording a review.")
+                    else:
+                        try:
+                            submit_approval_decision(
+                                approval, decision, reviewer, comment
+                            )
+                            st.success(
+                                "Decision recorded. No remediation was executed."
+                            )
+                            st.rerun()
+                        except ValueError as exc:
+                            st.error(str(exc))
             else:
                 st.write("Decision:", approval["decision"])
                 st.write("Reviewer:", approval["reviewer"])
