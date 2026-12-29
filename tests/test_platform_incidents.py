@@ -134,3 +134,25 @@ def test_multiple_text_domains_do_not_inflate_root_cause_confidence():
     assert len(investigations[0]["incident_domains"]) >= 2
     assert diagnoses[0]["confidence"] == "Limited"
     assert diagnoses[0]["confirmed"] is False
+
+
+
+def test_resource_exhaustion_incident_is_classified_as_infrastructure():
+    data = pd.DataFrame([{
+        "anomaly": True,
+        "incident_description": (
+            "The production data processing service is experiencing "
+            "resource exhaustion. Processing jobs are failing and "
+            "downstream reports are delayed."
+        ),
+    }])
+    investigation = investigate_anomalies(data)[0]
+    assert "Infrastructure and Cloud" in investigation["incident_domains"]
+    evidence = [
+        item for item in investigation["evidence"]
+        if item.get("incident_domain") == "Infrastructure and Cloud"
+    ]
+    assert evidence
+    assert "resource exhaustion" in " ".join(
+        evidence[0]["matched_patterns"]
+    )
