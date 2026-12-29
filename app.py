@@ -1,4 +1,3 @@
-
 import json
 
 import numpy as np
@@ -16,6 +15,17 @@ from diagnosis.root_cause_engine import diagnose_root_cause
 from reporting.report_generator import generate_report
 from reporting.csv_report_generator import generate_csv_report
 from data.system_monitor import collect_monitoring_history
+
+from remediation.recommendation_engine import generate_recommendations
+from reasoning.reasoning_trace import generate_reasoning_trace
+from approval.approval_package import (
+    generate_approval_package,
+    generate_human_readable_package,
+)
+from approval.approval_workflow import (
+    submit_approval_decision,
+    is_approval_pending,
+)
 
 
 st.set_page_config(
@@ -137,6 +147,24 @@ if st.button("Run anomaly detection", type="primary"):
 
             diagnoses = diagnose_root_cause(investigations)
 
+            recommendations = generate_recommendations(
+                investigations,
+                diagnoses
+            )
+
+            reasoning_traces = generate_reasoning_trace(
+                investigations,
+                diagnoses,
+                recommendations
+            )
+
+            approval_packages = generate_approval_package(
+                investigations,
+                diagnoses,
+                recommendations,
+                reasoning_traces
+            )
+
             report = generate_report(
                 investigations,
                 diagnoses
@@ -144,6 +172,9 @@ if st.button("Run anomaly detection", type="primary"):
 
             st.session_state["results"] = results
             st.session_state["report"] = report
+            st.session_state["recommendations"] = recommendations
+            st.session_state["reasoning_traces"] = reasoning_traces
+            st.session_state["approval_packages"] = approval_packages
             st.session_state["selected_mode"] = monitoring_mode
 
             st.session_state.pop("monitoring_error", None)
@@ -154,6 +185,9 @@ if st.button("Run anomaly detection", type="primary"):
 
         st.session_state.pop("results", None)
         st.session_state.pop("report", None)
+        st.session_state.pop("recommendations", None)
+        st.session_state.pop("reasoning_traces", None)
+        st.session_state.pop("approval_packages", None)
         st.session_state.pop("selected_mode", None)
 
 
@@ -168,6 +202,9 @@ elif "results" in st.session_state:
 
     results = st.session_state["results"]
     report = st.session_state["report"]
+    recommendations = st.session_state.get("recommendations", [])
+    reasoning_traces = st.session_state.get("reasoning_traces", [])
+    approval_packages = st.session_state.get("approval_packages", [])
     selected_mode = st.session_state["selected_mode"]
 
     st.write(f"Monitoring mode: {selected_mode}")
@@ -421,7 +458,10 @@ elif "results" in st.session_state:
                 if investigation["abnormal_metrics"]:
 
                     for abnormal_metric in investigation["abnormal_metrics"]:
-                        st.write(f"- {abnormal_metric.replace('_', ' ').title()}")
+
+                        st.write(
+                            f"- {abnormal_metric.replace('_', ' ').title()}"
+                        )
 
                 else:
 
@@ -453,8 +493,10 @@ elif "results" in st.session_state:
                             )
 
                         if item.get("evidence_type"):
+
                             st.caption(
-                                f"Evidence type: {item['evidence_type'].replace('_', ' ').title()}"
+                                f"Evidence type: "
+                                f"{item['evidence_type'].replace('_', ' ').title()}"
                             )
 
                 else:
@@ -564,6 +606,273 @@ elif "results" in st.session_state:
     else:
 
         st.info("No root cause diagnosis is required.")
+
+    # Level 2: Remediation Recommendations
+    st.divider()
+    st.header("Remediation Recommendations")
+
+    st.caption(
+        "Recommendations are advisory only. RootIQ does not modify "
+        "applications, configurations, infrastructure, or data."
+    )
+
+    if recommendations:
+
+        for item in recommendations:
+
+            record_number = item["record"] + 1
+
+            with st.expander(
+                f"Record {record_number} – {item['status']}"
+            ):
+
+                st.write(item.get("message", ""))
+
+                if item.get("recommendations"):
+
+                    for number, recommendation in enumerate(
+                        item["recommendations"],
+                        start=1
+                    ):
+
+                        st.markdown(
+                            f"**Recommendation {number}: "
+                            f"{recommendation['metric']}**"
+                        )
+
+                        st.write(
+                            f"**Suggested action:** {recommendation['action']}"
+                        )
+
+                        st.write(
+                            f"**Risk:** {recommendation['risk']}"
+                        )
+
+                        st.write(
+                            f"**Potential impact:** {recommendation['impact']}"
+                        )
+
+                        st.write(
+                            f"**Validation:** {recommendation['validation']}"
+                        )
+
+                        st.write(
+                            f"**Rollback:** {recommendation['rollback']}"
+                        )
+
+                        st.caption(
+                            "Evidence references: "
+                            + ", ".join(
+                                recommendation["supporting_evidence"]
+                            )
+                        )
+
+                        st.caption(
+                            "Execution allowed: No | "
+                            "Root cause confirmed: No"
+                        )
+
+                        st.divider()
+
+                else:
+
+                    st.info(
+                        "No change recommendation is provided because "
+                        "the available evidence is insufficient."
+                    )
+
+    else:
+
+        st.info("No remediation recommendations are available.")
+
+    # Investigation Reasoning Traces
+    st.header("Investigation Reasoning Traces")
+
+    if reasoning_traces:
+
+        for trace in reasoning_traces:
+
+            with st.expander(
+                f"Reasoning trace – Record {trace['record'] + 1}"
+            ):
+
+                for step in trace["steps"]:
+
+                    st.markdown(f"**{step['stage']}**")
+                    st.write(step["result"])
+
+                    if "confidence" in step:
+
+                        st.caption(
+                            f"Confidence: {step['confidence']} | "
+                            f"Confirmed: No"
+                        )
+
+                st.write("**Evidence trace**")
+
+                if trace["evidence"]:
+
+                    st.dataframe(
+                        pd.DataFrame(trace["evidence"]),
+                        width="stretch",
+                        hide_index=True
+                    )
+
+                else:
+
+                    st.info("No evidence was collected.")
+
+                st.write("**Missing information**")
+
+                if trace["missing_information"]:
+
+                    for missing in trace["missing_information"]:
+
+                        st.write(f"- {missing}")
+
+                else:
+
+                    st.write(
+                        "No additional missing information was recorded."
+                    )
+
+    # Human Approval Gate
+    st.header("Human Approval Gate")
+
+    st.warning(
+        "This is a review-only gate. Selecting Approved records an engineer's "
+        "decision; it does not execute or apply any remediation."
+    )
+
+    if approval_packages:
+
+        for package in approval_packages:
+
+            approval = package["approval"]
+            incident_id = package["incident_id"]
+
+            with st.expander(
+                f"{incident_id} – Approval: {approval['decision']}",
+                expanded=True
+            ):
+
+                st.write(package["incident_summary"])
+
+                st.write(
+                    f"Recommendation status: "
+                    f"{package['recommendation_status']}"
+                )
+
+                if is_approval_pending(approval):
+
+                    with st.form(key=f"approval_form_{incident_id}"):
+
+                        decision = st.selectbox(
+                            "Human review decision",
+                            [
+                                "Approved",
+                                "Rejected",
+                                "Needs More Information"
+                            ],
+                            key=f"decision_{incident_id}"
+                        )
+
+                        reviewer = st.text_input(
+                            "Reviewer name",
+                            key=f"reviewer_{incident_id}"
+                        )
+
+                        comment = st.text_area(
+                            "Review comment",
+                            key=f"comment_{incident_id}"
+                        )
+
+                        submitted = st.form_submit_button(
+                            "Submit review decision"
+                        )
+
+                    if submitted:
+
+                        try:
+
+                            submit_approval_decision(
+                                approval,
+                                decision,
+                                reviewer,
+                                comment
+                            )
+
+                            st.session_state["approval_packages"] = approval_packages
+
+                            st.success(
+                                f"Decision recorded for {incident_id}. "
+                                "No remediation was executed."
+                            )
+
+                            st.rerun()
+
+                        except ValueError as error:
+
+                            st.error(str(error))
+
+                else:
+
+                    st.write(f"**Decision:** {approval['decision']}")
+                    st.write(f"**Reviewer:** {approval['reviewer']}")
+
+                    st.write(
+                        f"**Review comment:** "
+                        f"{approval.get('review_comment', '') or 'None'}"
+                    )
+
+                st.caption(
+                    f"Execution status: {approval['execution_status']} | "
+                    "Execution allowed: No"
+                )
+
+    # Download Approval Packages
+    st.header("Approval Package Downloads")
+
+    if approval_packages:
+
+        packages_json = json.dumps(
+            approval_packages,
+            indent=4,
+            default=str
+        )
+
+        readable_packages = "\n\n" + (
+            "\n\n" + "=" * 60 + "\n\n"
+        ).join(
+            generate_human_readable_package(package)
+            for package in approval_packages
+        )
+
+        package_col1, package_col2 = st.columns(2)
+
+        with package_col1:
+
+            st.download_button(
+                "Download Approval Packages (JSON)",
+                data=packages_json,
+                file_name="rootiq_approval_packages.json",
+                mime="application/json",
+                width="stretch"
+            )
+
+        with package_col2:
+
+            st.download_button(
+                "Download Human-Readable Approval Packages",
+                data=readable_packages,
+                file_name="rootiq_approval_packages.txt",
+                mime="text/plain",
+                width="stretch"
+            )
+
+    else:
+
+        st.info("No approval packages are available.")
 
     # Download Reports
     st.subheader("Download Reports")
