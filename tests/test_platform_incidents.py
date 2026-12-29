@@ -2,6 +2,7 @@ import pandas as pd
 
 from agent.investigation_agent import investigate_anomalies
 from diagnosis.root_cause_engine import diagnose_root_cause
+from approval.approval_package import generate_approval_package
 
 
 def test_pipeline_failure_detection():
@@ -156,3 +157,20 @@ def test_resource_exhaustion_incident_is_classified_as_infrastructure():
     assert "resource exhaustion" in " ".join(
         evidence[0]["matched_patterns"]
     )
+
+
+
+def test_approval_package_uses_one_based_incident_id():
+    investigations = [{
+        "record": 0,
+        "summary": "A test incident",
+        "evidence": [],
+        "severity": "Unclassified",
+    }]
+    packages = generate_approval_package(
+        investigations,
+        [],
+        [],
+        [],
+    )
+    assert packages[0]["incident_id"] == "ROOTIQ-1"
