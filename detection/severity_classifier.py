@@ -94,3 +94,72 @@ def classify_anomaly_severity(data):
         result.at[index, "severity_reason"] = "; ".join(reasons)
 
     return result
+
+
+def classify_platform_incident_severity(description):
+    """
+    Heuristic severity for a supplied platform incident description.
+
+    This is an initial triage label, not an impact assessment or SLA severity.
+    """
+    text = str(description or "").lower()
+    if not text.strip():
+        return {
+            "severity": "Unclassified",
+            "severity_reason": "No incident description was supplied.",
+        }
+
+    critical_signals = (
+        "production outage",
+        "complete outage",
+        "service down",
+        "data loss",
+        "data corruption",
+        "critical",
+        "sev1",
+        "sev-1",
+        "p0",
+    )
+    high_signals = (
+        "http 500",
+        "http 502",
+        "http 503",
+        "http 504",
+        "resource exhausted",
+        "pipeline failed",
+        "job failed",
+        "schema mismatch",
+        "authentication failed",
+        "permission denied",
+        "application crash",
+        "unhandled exception",
+    )
+
+    critical_matches = [item for item in critical_signals if item in text]
+    high_matches = [item for item in high_signals if item in text]
+
+    if critical_matches:
+        return {
+            "severity": "High",
+            "severity_reason": (
+                "Critical-impact indicators require urgent human assessment: "
+                + ", ".join(critical_matches)
+            ),
+        }
+
+    if high_matches:
+        return {
+            "severity": "Medium",
+            "severity_reason": (
+                "Failure indicators require investigation; actual impact is "
+                "not established: " + ", ".join(high_matches)
+            ),
+        }
+
+    return {
+        "severity": "Unclassified",
+        "severity_reason": (
+            "No configured severity indicator matched. Assess affected users, "
+            "data integrity, service scope and duration manually."
+        ),
+    }
