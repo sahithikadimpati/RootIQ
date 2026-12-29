@@ -89,3 +89,18 @@ def test_normal_records_are_not_investigated():
     }])
 
     assert investigate_anomalies(data) == []
+
+
+def test_api_incident_reports_unverified_operational_evidence_gaps():
+    data = pd.DataFrame([{
+        "anomaly": True,
+        "incident_description": "API returned HTTP 429 too many requests",
+        "service": "customer-ingestion",
+        "timestamp": "2026-12-29T12:00:00Z",
+        "dependency_context": "external-api",
+    }])
+    investigation = investigate_anomalies(data)[0]
+    missing = " ".join(investigation["missing_information"]).lower()
+    assert "request ids" in missing
+    assert "retry-after" in missing
+    assert "provider status" in missing
